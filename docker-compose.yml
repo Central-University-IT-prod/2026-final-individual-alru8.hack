@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lotty
+      POSTGRES_PASSWORD: lotty
+      POSTGRES_DB: lotty
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lotty"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  lotty:
+    build: .
+    ports:
+      - "80:80"
+    environment:
+      - DATABASE_URL=REDACTED/lotty
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  pg-data:
